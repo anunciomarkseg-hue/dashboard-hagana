@@ -161,10 +161,10 @@ export default function Criativos({ metaData }: { metaData: any }) {
   }, null);
 
   // Agrupa por campanha
-  const campanhas: Record<string, { objective: string; ads: any[] }> = {};
+  const campanhas: Record<string, { objective: string; status: string; ads: any[] }> = {};
   for (const ad of allAds) {
     const key = ad.campanhaNome || "Sem campanha";
-    if (!campanhas[key]) campanhas[key] = { objective: ad.campanhaObjective || "", ads: [] };
+    if (!campanhas[key]) campanhas[key] = { objective: ad.campanhaObjective || "", status: ad.campanhaStatus || "UNKNOWN", ads: [] };
     campanhas[key].ads.push(ad);
   }
 
@@ -223,14 +223,24 @@ export default function Criativos({ metaData }: { metaData: any }) {
       {/* Por campanha */}
       {Object.entries(campanhas).map(([campNome, campData]) => {
         const label = OBJECTIVE_LABEL[campData.objective] || campData.objective || "";
+        const isActive = campData.status === "ACTIVE";
         const criativos = top4(campData.ads);
         if (criativos.length === 0) return null;
 
         return (
           <div key={campNome} className="mb-8">
             <div className="flex items-center gap-2 mb-4" style={{ borderBottom: "1px solid rgba(255,255,255,0.07)", paddingBottom: 10 }}>
-              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: "#3a7bff" }} />
+              <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: isActive ? "#22c55e" : "#6b7280" }} />
               <p className="text-sm font-bold text-white">{campNome}</p>
+              <span
+                className="px-2 py-0.5 rounded text-xs font-semibold"
+                style={isActive
+                  ? { background: "rgba(34,197,94,0.15)", color: "#22c55e", border: "1px solid rgba(34,197,94,0.25)" }
+                  : { background: "rgba(107,114,128,0.15)", color: "#9ca3af", border: "1px solid rgba(107,114,128,0.2)" }
+                }
+              >
+                {isActive ? "Ativa" : campData.status === "PAUSED" ? "Pausada" : campData.status}
+              </span>
               {label && (
                 <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(58,123,255,0.15)", color: "#7aaeff" }}>{label}</span>
               )}

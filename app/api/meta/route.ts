@@ -83,6 +83,12 @@ export async function GET(req: NextRequest) {
       );
     }
 
+    // Mapa de status das campanhas
+    const campStatusMap: Record<string, string> = {};
+    for (const c of campanhasJson.data || []) {
+      campStatusMap[c.id] = c.status || "UNKNOWN";
+    }
+
     // Processa e rankeia ads por resultado
     const processedAds = rawAds
       .map((ad: any) => {
@@ -102,6 +108,7 @@ export async function GET(req: NextRequest) {
           campanhaId: ad.campaign_id,
           campanhaNome: ad.campaign?.name || "Sem campanha",
           campanhaObjective: ad.campaign?.objective || "",
+          campanhaStatus: campStatusMap[ad.campaign_id] || ad.campaign?.status || "UNKNOWN",
           creative: {
             thumbnailUrl: ad.creative?.thumbnail_url || null,
             imageUrl: ad.creative?.image_url || null,

@@ -150,8 +150,19 @@ export default function MetaAds({ data, loading }: { data: any; loading: boolean
           <tbody>
             {campanhaRows.map((c: any, i: number) => (
               <tr key={i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }} className="hover:bg-white/5 transition-colors">
-                <td className="py-3 pr-4" style={{ color: "rgba(255,255,255,0.8)", maxWidth: 260 }}>
-                  <span className="line-clamp-1">{c.nome}</span>
+                <td className="py-3 pr-4" style={{ maxWidth: 280 }}>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-2 h-2 rounded-full flex-shrink-0"
+                      style={{ background: c.status === "ACTIVE" ? "#22c55e" : "#6b7280" }}
+                    />
+                    <span className="text-xs line-clamp-1" style={{ color: "rgba(255,255,255,0.85)" }}>{c.nome}</span>
+                    {c.status !== "ACTIVE" && (
+                      <span className="px-1.5 py-0.5 rounded text-xs flex-shrink-0" style={{ background: "rgba(107,114,128,0.2)", color: "#9ca3af", fontSize: 9 }}>
+                        {c.status === "PAUSED" ? "Pausada" : c.status}
+                      </span>
+                    )}
+                  </div>
                 </td>
                 <td className="py-3 text-right font-semibold" style={{ color: "#22c55e" }}>{c.leads || "—"}</td>
                 <td className="py-3 text-right" style={{ color: "rgba(255,255,255,0.6)" }}>{fmt(c.reach)}</td>

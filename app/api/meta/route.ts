@@ -3,6 +3,28 @@ import { NextRequest, NextResponse } from "next/server";
 const TOKEN = (process.env.META_ACCESS_TOKEN || "").trim();
 const ACCOUNT = (process.env.META_ACCOUNT_ID || "").trim();
 
+const RESULT_PRIORITY = [
+  "purchase", "lead", "complete_registration",
+  "landing_page_view", "link_click",
+];
+
+function extractResult(actions: any[]): number {
+  if (!actions?.length) return 0;
+  for (const type of RESULT_PRIORITY) {
+    const a = actions.find((a: any) => a.action_type === type);
+    if (a) return Number(a.value || 0);
+  }
+  return Number(actions[0]?.value || 0);
+}
+
+function extractResultType(actions: any[]): string {
+  if (!actions?.length) return "cliques";
+  for (const type of RESULT_PRIORITY) {
+    if (actions.find((a: any) => a.action_type === type)) return type;
+  }
+  return actions[0]?.action_type || "cliques";
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const since = searchParams.get("since");
@@ -13,42 +35,98 @@ export async function GET(req: NextRequest) {
   }
 
   const timeRange = JSON.stringify({ since, until });
+  const tr = encodeURIComponent(timeRange);
 
   try {
-    // Insights gerais da conta
-    const insightsRes = await fetch(
-      `https://graph.facebook.com/v19.0/${ACCOUNT}/insights?fields=spend,reach,impressions,actions,clicks,ctr,date_start&time_increment=1&time_range=${encodeURIComponent(timeRange)}&access_token=${TOKEN}`
-    );
-    const insightsJson = await insightsRes.json();
+    const [insightsRes, campanhasRes, adSetsRes, adsRes] = await Promise.all([
+      fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/insights?fields=spend,reach,impressions,actions,clicks,ctr,date_start&time_increment=1&time_range=${tr}&access_token=${TOKEN}`),
+      fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/campaigns?fields=id,name,status,insights.time_range(${tr}){spend,reach,impressions,actions,clicks,ctr}&access_token=${TOKEN}`),
+      fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/adsets?fields=id,name,status,insights.time_range(${tr}){spend,reach,impressions,actions,clicks,ctr}&access_token=${TOKEN}`),
+      fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/ads?fields=id,name,status,adset_id,adset{name},creative{thumbnail_url,image_url,video_id,title,body}&insights.time_range(${tr}){spend,reach,impressions,actions,clicks,ctr}&limit=50&access_token=${TOKEN}`),
+    ]);
 
-    // Campanhas ativas com métricas
-    const campanhasRes = await fetch(
-      `https://graph.facebook.com/v19.0/${ACCOUNT}/campaigns?fields=id,name,status,insights.time_range(${encodeURIComponent(timeRange)}){spend,reach,impressions,actions,clicks,ctr}&access_token=${TOKEN}`
-    );
-    const campanhasJson = await campanhasRes.json();
+    const [insightsJson, campanhasJson, adSetsJson, adsJson] = await Promise.all([
+      insightsRes.json(),
+      campanhasRes.json(),
+      adSetsRes.json(),
+      adsRes.json(),
+    ]);
 
-    // Conjuntos de anúncios
-    const adSetsRes = await fetch(
-      `https://graph.facebook.com/v19.0/${ACCOUNT}/adsets?fields=id,name,status,insights.time_range(${encodeURIComponent(timeRange)}){spend,reach,impressions,actions,clicks,ctr}&access_token=${TOKEN}`
-    );
-    const adSetsJson = await adSetsRes.json();
-
-    // Anúncios (criativos) com métricas
-    const adsRes = await fetch(
-      `https://graph.facebook.com/v19.0/${ACCOUNT}/ads?fields=id,name,status,creative{thumbnail_url,title},insights.time_range(${encodeURIComponent(timeRange)}){spend,reach,impressions,actions,clicks,ctr}&access_token=${TOKEN}`
-    );
-    const adsJson = await adsRes.json();
-
-    // Expõe erros da Meta API se houver
     if (insightsJson.error) {
       return NextResponse.json({ meta_error: insightsJson.error, token_loaded: !!TOKEN }, { status: 502 });
     }
+
+    const rawAds: any[] = adsJson.data || [];
+
+    // Busca source de vídeo para cada ad com video_id
+    const videoIds = [...new Set(
+      rawAds
+        .filter((ad: any) => ad.creative?.video_id)
+        .map((ad: any) => String(ad.creative.video_id))
+    )];
+
+    const videoSources: Record<string, string> = {};
+    if (videoIds.length > 0) {
+      await Promise.all(
+        videoIds.map(async (videoId: string) => {
+          try {
+            const res = await fetch(
+              `https://graph.facebook.com/v19.0/${videoId}?fields=source&access_token=${TOKEN}`
+            );
+            const data = await res.json();
+            if (data.source) videoSources[videoId] = data.source;
+          } catch {}
+        })
+      );
+    }
+
+    // Processa e rankeia ads por resultado
+    const processedAds = rawAds
+      .map((ad: any) => {
+        const videoId = ad.creative?.video_id ? String(ad.creative.video_id) : null;
+        const insightRow = ad.insights?.data?.[0];
+        const actions = insightRow?.actions || [];
+        const resultado = extractResult(actions);
+        const spend = Number(insightRow?.spend || 0);
+        const custoRes = resultado > 0 ? spend / resultado : 0;
+
+        return {
+          id: ad.id,
+          nome: ad.name,
+          status: ad.status,
+          adsetId: ad.adset_id,
+          adsetNome: ad.adset?.name || "Sem conjunto",
+          creative: {
+            thumbnailUrl: ad.creative?.thumbnail_url || null,
+            imageUrl: ad.creative?.image_url || null,
+            videoId,
+            videoSource: videoId ? (videoSources[videoId] || null) : null,
+            title: ad.creative?.title || ad.name,
+            isVideo: !!videoId,
+          },
+          metrics: insightRow ? {
+            spend,
+            reach: Number(insightRow.reach || 0),
+            impressoes: Number(insightRow.impressions || 0),
+            clicks: Number(insightRow.clicks || 0),
+            ctr: Number(insightRow.ctr || 0),
+            resultado,
+            custoRes,
+            resultType: extractResultType(actions),
+          } : null,
+          top: false,
+        };
+      })
+      .filter((ad: any) => ad.metrics !== null)
+      .sort((a: any, b: any) => b.metrics.resultado - a.metrics.resultado);
+
+    if (processedAds.length > 0) processedAds[0].top = true;
 
     return NextResponse.json({
       insights: insightsJson.data || [],
       campanhas: campanhasJson.data || [],
       adSets: adSetsJson.data || [],
-      ads: adsJson.data || [],
+      ads: processedAds,
     });
   } catch (err) {
     return NextResponse.json({ error: String(err), token_loaded: !!TOKEN }, { status: 500 });

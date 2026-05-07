@@ -95,7 +95,7 @@ export default function Home() {
       <header className="sticky top-0 z-50" style={{ background: "rgba(6,13,30,0.82)", backdropFilter: "blur(24px) saturate(160%)", WebkitBackdropFilter: "blur(24px) saturate(160%)", borderBottom: "1px solid rgba(58,123,255,0.12)" }}>
         <div className="flex items-center justify-between px-6 h-13 py-2">
 
-          <img src="/haganaa-logo.png" className="h-7 object-contain" />
+          <img src="/haganaa-logo.png" className="h-8 object-contain" />
 
           <nav className="flex items-center gap-0.5">
             {TABS.map((t) => (

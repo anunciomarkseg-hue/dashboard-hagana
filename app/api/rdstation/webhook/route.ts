@@ -31,7 +31,6 @@ export async function POST(req: NextRequest) {
         oportunidade: lead.opportunity || false,
         convertido_em: lead.converted_at || null,
         criado_em: rdCreatedAt || agora,
-        rd_created_at: rdCreatedAt,
         atualizado_em: agora,
         payload_raw: lead,
       });

@@ -27,31 +27,61 @@ function detectarOrigem(lead: any): string {
 }
 
 async function fetchPage(page: number): Promise<{ contacts: any[]; total: number }> {
-  const res = await fetch(
-    `https://api.rd.guru/platform/contacts?auth_token=${RD_TOKEN}&page=${page}&page_size=100`,
-    { headers: { Accept: "application/json" } }
-  );
+  // Tenta API 1.3 do RD Station
+  const url = `https://api.rd.guru/platform/contacts?auth_token=${RD_TOKEN}&page=${page}&page_size=100`;
+
+  const res = await fetch(url, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(30000),
+  });
+
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(`RD Station API ${res.status}: ${text.slice(0, 200)}`);
+    throw new Error(`RD Station ${res.status}: ${text.slice(0, 300)}`);
   }
-  return res.json();
+
+  const data = await res.json();
+  return data;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   if (!RD_TOKEN) {
     return NextResponse.json({ error: "RD_TOKEN_PRIVADO não configurado" }, { status: 500 });
   }
 
+  const { searchParams } = new URL(req.url);
+  const diagnostico = searchParams.get("diagnostico") === "1";
+
+  // Modo diagnóstico: testa conexão sem salvar nada
+  if (diagnostico) {
+    try {
+      const url = `https://api.rd.guru/platform/contacts?auth_token=${RD_TOKEN}&page=1&page_size=5`;
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(15000),
+      });
+      const text = await res.text();
+      return NextResponse.json({
+        status: res.status,
+        ok: res.ok,
+        body_preview: text.slice(0, 500),
+        url_usada: url.replace(RD_TOKEN, "***"),
+      });
+    } catch (err: any) {
+      return NextResponse.json({
+        erro_detalhado: String(err),
+        causa: err?.cause ? String(err.cause) : undefined,
+      });
+    }
+  }
+
   try {
-    let page = 1;
     let total = 0;
     let importados = 0;
     let erros = 0;
 
-    // Busca primeira página para saber o total
     const first = await fetchPage(1);
-    total = first.total || first.contacts?.length || 0;
+    total = first.total || (first as any).contacts?.length || 0;
     const totalPages = Math.ceil(total / 100);
 
     const processar = async (contacts: any[]) => {
@@ -79,7 +109,6 @@ export async function GET() {
         });
 
         if (insertErr) {
-          // Email já existe — atualiza sem sobrescrever criado_em
           const { error: updErr } = await supabase.from("rd_leads").update({
             nome: lead.name || "",
             telefone: lead.mobile_phone || lead.phone || "",
@@ -101,23 +130,18 @@ export async function GET() {
       }
     };
 
-    // Processa primeira página
     await processar(first.contacts || []);
 
-    // Processa páginas restantes
-    for (page = 2; page <= totalPages; page++) {
+    for (let page = 2; page <= totalPages; page++) {
       const { contacts } = await fetchPage(page);
       await processar(contacts || []);
     }
 
-    return NextResponse.json({
-      ok: true,
-      total_rd_station: total,
-      importados,
-      erros,
-      paginas: totalPages,
-    });
+    return NextResponse.json({ ok: true, total_rd_station: total, importados, erros, paginas: totalPages });
   } catch (err: any) {
-    return NextResponse.json({ error: String(err) }, { status: 500 });
+    return NextResponse.json({
+      error: String(err),
+      causa: err?.cause ? String(err.cause) : undefined,
+    }, { status: 500 });
   }
 }

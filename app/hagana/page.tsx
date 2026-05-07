@@ -7,6 +7,7 @@ import GoogleAds from "./components/GoogleAds";
 import CRM from "./components/CRM";
 import Criativos from "./components/Criativos";
 import Clarity from "./components/Clarity";
+import GoogleAnalytics from "./components/GoogleAnalytics";
 
 const TABS = [
   { key: "geral", label: "Visão Geral" },
@@ -15,6 +16,7 @@ const TABS = [
   { key: "google", label: "Google Ads" },
   { key: "criativos", label: "Criativos" },
   { key: "clarity", label: "Clarity" },
+  { key: "analytics", label: "Analytics" },
 ];
 
 const PERIODOS = [
@@ -157,6 +159,7 @@ export default function Home() {
         {tab === "crm" && <CRM since={since} until={until} />}
         {tab === "criativos" && <Criativos metaData={metaData} />}
         {tab === "clarity" && <Clarity since={since} until={until} />}
+        {tab === "analytics" && <GoogleAnalytics since={since} until={until} />}
       </main>
     </div>
   );

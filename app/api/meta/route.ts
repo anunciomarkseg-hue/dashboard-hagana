@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
       fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/insights?fields=spend,reach,impressions,actions,clicks,ctr,date_start&time_increment=1&time_range=${tr}&access_token=${TOKEN}`),
       fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/campaigns?fields=id,name,status,insights.time_range(${tr}){spend,reach,impressions,actions,clicks,ctr}&access_token=${TOKEN}`),
       fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/adsets?fields=id,name,status,insights.time_range(${tr}){spend,reach,impressions,actions,clicks,ctr}&access_token=${TOKEN}`),
-      fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/ads?fields=id,name,status,adset_id,adset{name},creative{thumbnail_url,video_id,title},insights.time_range(${tr}){spend,reach,impressions,actions,clicks,ctr}&limit=50&access_token=${TOKEN}`),
+      fetch(`https://graph.facebook.com/v19.0/${ACCOUNT}/ads?fields=id,name,status,adset_id,adset{name},campaign_id,campaign{name,objective},creative{thumbnail_url,video_id,title},insights.time_range(${tr}){spend,reach,impressions,actions,clicks,ctr}&limit=100&access_token=${TOKEN}`),
     ]);
 
     const [insightsJson, campanhasJson, adSetsJson, adsJson] = await Promise.all([
@@ -99,6 +99,9 @@ export async function GET(req: NextRequest) {
           status: ad.status,
           adsetId: ad.adset_id,
           adsetNome: ad.adset?.name || "Sem conjunto",
+          campanhaId: ad.campaign_id,
+          campanhaNome: ad.campaign?.name || "Sem campanha",
+          campanhaObjective: ad.campaign?.objective || "",
           creative: {
             thumbnailUrl: ad.creative?.thumbnail_url || null,
             imageUrl: ad.creative?.image_url || null,

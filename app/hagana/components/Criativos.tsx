@@ -49,11 +49,11 @@ function VideoCard({ src, thumb }: { src: string; thumb: string | null }) {
           <button
             onClick={handlePlay}
             className="absolute inset-0 flex items-center justify-center"
-            style={{ background: "rgba(0,0,0,0.35)" }}
+            style={{ background: "rgba(0,0,0,0.3)" }}
           >
-            <div className="flex items-center justify-center w-11 h-11 rounded-full" style={{ background: "rgba(255,255,255,0.92)" }}>
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="#000">
-                <polygon points="5,2 16,9 5,16" />
+            <div className="flex items-center justify-center w-12 h-12 rounded-full" style={{ background: "rgba(255,255,255,0.95)" }}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="#000">
+                <polygon points="5,2 18,10 5,18" />
               </svg>
             </div>
           </button>
@@ -67,8 +67,10 @@ function CreativePreview({ creative, nome }: { creative: any; nome: string }) {
   if (creative.isVideo && creative.videoSource) {
     return <VideoCard src={creative.videoSource} thumb={creative.thumbnailUrl} />;
   }
-  if (creative.thumbnailUrl) {
-    return <img src={creative.thumbnailUrl} className="w-full h-full object-cover" alt={nome} />;
+  // Prioriza imageUrl (alta qualidade), cai para thumbnailUrl
+  const imgSrc = creative.imageUrl || creative.thumbnailUrl;
+  if (imgSrc) {
+    return <img src={imgSrc} className="w-full h-full object-cover" alt={nome} loading="eager" />;
   }
   return (
     <div className="w-full h-full flex items-center justify-center" style={{ background: "rgba(255,255,255,0.05)" }}>
@@ -83,26 +85,22 @@ function CreativeCard({ ad, isTop, melhorCusto }: { ad: any; isTop: boolean; mel
   const custoAlto = melhorCusto > 0 && custoRes > melhorCusto * 2;
 
   return (
-    <div className="glass glass-hover rounded-2xl flex-shrink-0 overflow-hidden transition-all" style={{ width: 196 }}>
-      <div className="relative" style={{ height: 196 }}>
+    <div className="glass glass-hover rounded-2xl flex-shrink-0 overflow-hidden transition-all" style={{ width: 220 }}>
+      {/* Preview maior para ver melhor */}
+      <div className="relative" style={{ height: 240 }}>
         <CreativePreview creative={ad.creative} nome={ad.nome} />
         <div className="absolute top-2 left-2 flex gap-1 flex-wrap">
           {isTop && (
-            <span className="px-2 py-0.5 rounded text-xs font-bold" style={{ background: "#f5c518", color: "#000" }}>
-              TOP
-            </span>
+            <span className="px-2 py-0.5 rounded text-xs font-bold" style={{ background: "#f5c518", color: "#000" }}>TOP</span>
           )}
-          <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(0,0,0,0.65)", color: "rgba(255,255,255,0.85)" }}>
-            {tipo}
-          </span>
+          <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(0,0,0,0.65)", color: "rgba(255,255,255,0.85)" }}>{tipo}</span>
           {custoAlto && (
-            <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(239,68,68,0.8)", color: "#fff" }}>
-              Custo Alto
-            </span>
+            <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(239,68,68,0.8)", color: "#fff" }}>Custo Alto</span>
           )}
         </div>
       </div>
 
+      {/* Métricas */}
       <div className="p-3" style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}>
         <p className="text-xs font-semibold text-white mb-2 truncate" title={ad.nome}>{ad.nome}</p>
         <div className="grid grid-cols-3 gap-1 text-center mb-1.5">
@@ -151,47 +149,40 @@ export default function Criativos({ metaData }: { metaData: any }) {
     );
   }
 
-  // Ad com melhor custo/resultado (para referência de badge Custo Alto)
   const melhorCusto = allAds.reduce((best: number, ad: any) => {
     const c = ad.metrics?.custoRes || 0;
     return c > 0 && (best === 0 || c < best) ? c : best;
   }, 0);
 
-  // Ad TOP global (maior resultado)
   const topAdId = allAds.reduce((topId: string | null, ad: any) => {
     const r = ad.metrics?.resultado ?? 0;
     const topR = allAds.find((a: any) => a.id === topId)?.metrics?.resultado ?? 0;
     return r > topR ? ad.id : topId;
   }, null);
 
-  // Agrupa: campanha → conjunto → ads (dedup por thumbnail, top 3)
-  const campanhas: Record<string, { objective: string; conjuntos: Record<string, any[]> }> = {};
-
+  // Agrupa por campanha
+  const campanhas: Record<string, { objective: string; ads: any[] }> = {};
   for (const ad of allAds) {
-    const campNome = ad.campanhaNome || "Sem campanha";
-    const campObj = ad.campanhaObjective || "";
-    const conjNome = ad.adsetNome || "Sem conjunto";
-
-    if (!campanhas[campNome]) campanhas[campNome] = { objective: campObj, conjuntos: {} };
-    if (!campanhas[campNome].conjuntos[conjNome]) campanhas[campNome].conjuntos[conjNome] = [];
-    campanhas[campNome].conjuntos[conjNome].push(ad);
+    const key = ad.campanhaNome || "Sem campanha";
+    if (!campanhas[key]) campanhas[key] = { objective: ad.campanhaObjective || "", ads: [] };
+    campanhas[key].ads.push(ad);
   }
 
-  // Para cada conjunto: dedup por thumbnail, sort por resultado, top 3
-  function processConjunto(ads: any[]) {
+  // Top 4 por campanha, dedup por imageUrl/thumbnailUrl
+  function top4(ads: any[]) {
     const seen = new Set<string>();
     return ads
       .sort((a, b) => (b.metrics?.resultado ?? 0) - (a.metrics?.resultado ?? 0))
       .filter((ad) => {
-        const key = ad.creative?.thumbnailUrl || ad.id;
+        const key = ad.creative?.imageUrl || ad.creative?.thumbnailUrl || ad.id;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       })
-      .slice(0, 3);
+      .slice(0, 4);
   }
 
-  // Dados para o gráfico (top 6 por resultado)
+  // Comparativo top 6
   const comparativo = allAds
     .filter((ad) => (ad.metrics?.resultado ?? 0) > 0)
     .slice(0, 6)
@@ -205,7 +196,7 @@ export default function Criativos({ metaData }: { metaData: any }) {
     <div>
       <div className="flex items-baseline gap-3 mb-5">
         <h2 className="text-xl font-bold text-white">Criativos</h2>
-        <span style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>Top 3 por conjunto · Meta Ads</span>
+        <span style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>Top 4 por campanha · Meta Ads</span>
       </div>
 
       {/* Gráfico comparativo */}
@@ -229,44 +220,33 @@ export default function Criativos({ metaData }: { metaData: any }) {
         </div>
       )}
 
-      {/* Campanhas → Conjuntos → Top 3 */}
+      {/* Por campanha */}
       {Object.entries(campanhas).map(([campNome, campData]) => {
         const label = OBJECTIVE_LABEL[campData.objective] || campData.objective || "";
+        const criativos = top4(campData.ads);
+        if (criativos.length === 0) return null;
+
         return (
           <div key={campNome} className="mb-8">
-            {/* Header campanha */}
             <div className="flex items-center gap-2 mb-4" style={{ borderBottom: "1px solid rgba(255,255,255,0.07)", paddingBottom: 10 }}>
-              <span className="w-1.5 h-1.5 rounded-full" style={{ background: "#3a7bff", flexShrink: 0 }} />
+              <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: "#3a7bff" }} />
               <p className="text-sm font-bold text-white">{campNome}</p>
               {label && (
-                <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(58,123,255,0.15)", color: "#7aaeff" }}>
-                  {label}
-                </span>
+                <span className="px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(58,123,255,0.15)", color: "#7aaeff" }}>{label}</span>
               )}
+              <span className="ml-auto text-xs" style={{ color: "rgba(255,255,255,0.25)" }}>{criativos.length} criativos</span>
             </div>
 
-            {/* Conjuntos */}
-            {Object.entries(campData.conjuntos).map(([conjNome, conjAds]) => {
-              const top3 = processConjunto(conjAds);
-              if (top3.length === 0) return null;
-              return (
-                <div key={conjNome} className="mb-5 ml-3">
-                  <p className="text-xs font-semibold mb-3" style={{ color: "rgba(255,255,255,0.45)" }}>
-                    {conjNome}
-                  </p>
-                  <div className="flex gap-4 overflow-x-auto pb-2">
-                    {top3.map((ad) => (
-                      <CreativeCard
-                        key={ad.id}
-                        ad={ad}
-                        isTop={ad.id === topAdId}
-                        melhorCusto={melhorCusto}
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+            <div className="flex gap-4 overflow-x-auto pb-2">
+              {criativos.map((ad) => (
+                <CreativeCard
+                  key={ad.id}
+                  ad={ad}
+                  isTop={ad.id === topAdId}
+                  melhorCusto={melhorCusto}
+                />
+              ))}
+            </div>
           </div>
         );
       })}

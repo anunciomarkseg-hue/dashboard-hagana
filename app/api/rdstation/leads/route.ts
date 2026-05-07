@@ -11,36 +11,28 @@ export async function GET(req: NextRequest) {
   const since = searchParams.get("since");
   const until = searchParams.get("until");
 
-  // Usa rd_created_at (data real no RD Station) se disponível, senão criado_em
-  // Busca todos e filtra em JS para compatibilidade com ambas as colunas
-  const { data, error, count } = await supabase
+  // Filtra no Supabase por criado_em (campo sempre presente)
+  let query = supabase
     .from("rd_leads")
     .select("*", { count: "exact" })
     .order("criado_em", { ascending: false })
     .limit(20000);
 
+  if (since) query = query.gte("criado_em", since + "T00:00:00.000Z");
+  if (until) query = query.lte("criado_em", until + "T23:59:59.999Z");
+
+  const { data, error, count } = await query;
+
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  const sinceDate = since ? new Date(since + "T00:00:00.000Z") : null;
-  const untilDate = until ? new Date(until + "T23:59:59.999Z") : null;
+  const leads = data || [];
 
-  const leads = (data || []).filter((l: any) => {
-    // Usa rd_created_at se existir, senão criado_em
-    const dataLead = new Date(l.rd_created_at || l.criado_em);
-    if (isNaN(dataLead.getTime())) return true; // sem data, inclui
-    if (sinceDate && dataLead < sinceDate) return false;
-    if (untilDate && dataLead > untilDate) return false;
-    return true;
-  });
-
-  // Agrupa por origem — tenta derivar da origem real no payload_raw quando utm_source veio vazio
   const porOrigem = leads.reduce((acc: any, l: any) => {
     const o = derivarOrigem(l);
     acc[o] = (acc[o] || 0) + 1;
     return acc;
   }, {});
 
-  // Agrupa por lifecycle/etapa do funil
   const porEtapa = leads.reduce((acc: any, l: any) => {
     const e = l.lifecycle || "Lead";
     acc[e] = (acc[e] || 0) + 1;

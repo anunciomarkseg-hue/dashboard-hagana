@@ -16,8 +16,11 @@ export async function POST(req: NextRequest) {
 
     for (const lead of leads) {
       const origem = detectarOrigem(lead);
+      const rdCreatedAt = lead.created_at || null;
+      const agora = new Date().toISOString();
 
-      await supabase.from("rd_leads").upsert({
+      // Tenta inserir primeiro — preserva criado_em e rd_created_at originais
+      const { error: insertErr } = await supabase.from("rd_leads").insert({
         email: lead.email,
         nome: lead.name || lead.nome || "",
         telefone: lead.mobile_phone || lead.phone || "",
@@ -27,10 +30,27 @@ export async function POST(req: NextRequest) {
         lifecycle: lead.lifecycle_stage || "",
         oportunidade: lead.opportunity || false,
         convertido_em: lead.converted_at || null,
-        criado_em: lead.created_at || new Date().toISOString(),
-        atualizado_em: new Date().toISOString(),
+        criado_em: rdCreatedAt || agora,
+        rd_created_at: rdCreatedAt,
+        atualizado_em: agora,
         payload_raw: lead,
-      }, { onConflict: "email" });
+      });
+
+      // Se email já existe, atualiza tudo EXCETO criado_em e rd_created_at
+      if (insertErr) {
+        await supabase.from("rd_leads").update({
+          nome: lead.name || lead.nome || "",
+          telefone: lead.mobile_phone || lead.phone || "",
+          origem,
+          utm_source: lead.traffic_source || lead.utm_source || "",
+          utm_campaign: lead.traffic_campaign || lead.utm_campaign || "",
+          lifecycle: lead.lifecycle_stage || "",
+          oportunidade: lead.opportunity || false,
+          convertido_em: lead.converted_at || null,
+          atualizado_em: agora,
+          payload_raw: lead,
+        }).eq("email", lead.email);
+      }
     }
 
     return NextResponse.json({ ok: true, leads: leads.length });

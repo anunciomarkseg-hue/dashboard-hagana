@@ -12,6 +12,23 @@ const CANAL_COR: Record<string, string> = {
   "Email": "#ec4899",
   "Referral": "#14b8a6",
   "Unassigned": "#374151",
+  "Display": "#f97316",
+  "Cross-network": "#06b6d4",
+  "Affiliates": "#84cc16",
+};
+
+const CANAL_PT: Record<string, string> = {
+  "Organic Search": "Busca Orgânica",
+  "Paid Search": "Busca Paga",
+  "Paid Social": "Social Pago",
+  "Organic Social": "Social Orgânico",
+  "Direct": "Direto",
+  "Email": "E-mail",
+  "Referral": "Referência",
+  "Unassigned": "Não atribuído",
+  "Display": "Display",
+  "Cross-network": "Cross-network",
+  "Affiliates": "Afiliados",
 };
 
 function fmt(n: number) {
@@ -109,7 +126,7 @@ export default function GoogleAnalytics({ since, until }: { since: string; until
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: cor }} />
-                        <span className="text-xs text-white">{c.canal}</span>
+                        <span className="text-xs text-white">{CANAL_PT[c.canal] || c.canal}</span>
                       </div>
                       <span className="text-xs font-semibold" style={{ color: cor }}>{fmt(c.sessions)} sess.</span>
                     </div>

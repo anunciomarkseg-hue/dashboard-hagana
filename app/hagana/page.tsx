@@ -42,9 +42,12 @@ export default function Home() {
   const { since, until } = useMemo(() => {
     if (periodo) {
       const hoje = new Date();
+      const untilStr = toYMD(hoje);
+      // "Hoje" = só hoje; "7D" = 7 dias inclusive (hoje + 6 anteriores), etc.
+      if (periodo === "1") return { since: untilStr, until: untilStr };
       const inicio = new Date();
-      inicio.setDate(hoje.getDate() - Number(periodo));
-      return { since: toYMD(inicio), until: toYMD(hoje) };
+      inicio.setDate(hoje.getDate() - (Number(periodo) - 1));
+      return { since: toYMD(inicio), until: untilStr };
     }
     return { since: dataInicio, until: dataFim };
   }, [periodo, dataInicio, dataFim]);

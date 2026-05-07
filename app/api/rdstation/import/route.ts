@@ -52,27 +52,38 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const diagnostico = searchParams.get("diagnostico") === "1";
 
-  // Modo diagnóstico: testa conexão sem salvar nada
+  // Modo diagnóstico: testa múltiplos endpoints sem salvar nada
   if (diagnostico) {
-    try {
-      const url = `https://api.rd.guru/platform/contacts?auth_token=${RD_TOKEN}&page=1&page_size=5`;
-      const res = await fetch(url, {
-        headers: { Accept: "application/json" },
-        signal: AbortSignal.timeout(15000),
-      });
-      const text = await res.text();
-      return NextResponse.json({
-        status: res.status,
-        ok: res.ok,
-        body_preview: text.slice(0, 500),
-        url_usada: url.replace(RD_TOKEN, "***"),
-      });
-    } catch (err: any) {
-      return NextResponse.json({
-        erro_detalhado: String(err),
-        causa: err?.cause ? String(err.cause) : undefined,
-      });
+    const endpoints = [
+      `https://api.rd.guru/platform/contacts?auth_token=${RD_TOKEN}&page=1&page_size=2`,
+      `https://app.rdstation.com.br/api/1.3/contacts?auth_token=${RD_TOKEN}`,
+      `https://api.rdstation.com.br/platform/contacts?auth_token=${RD_TOKEN}&page=1&page_size=2`,
+    ];
+
+    const resultados: any[] = [];
+    for (const url of endpoints) {
+      try {
+        const res = await fetch(url, {
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(10000),
+        });
+        const text = await res.text();
+        resultados.push({
+          url: url.replace(RD_TOKEN, "***"),
+          status: res.status,
+          ok: res.ok,
+          preview: text.slice(0, 300),
+        });
+        if (res.ok) break; // para no primeiro que funcionar
+      } catch (err: any) {
+        resultados.push({
+          url: url.replace(RD_TOKEN, "***"),
+          erro: String(err),
+          causa: err?.cause ? String(err.cause) : undefined,
+        });
+      }
     }
+    return NextResponse.json({ resultados });
   }
 
   try {

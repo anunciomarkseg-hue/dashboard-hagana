@@ -64,8 +64,8 @@ export default function GoogleAds({ since, until }: { since: string; until: stri
               <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={false} />
               <XAxis dataKey="termo" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} />
-              <Bar dataKey="clicks" radius={[4, 4, 0, 0]}>
+              <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+              <Bar dataKey="clicks" radius={[4, 4, 0, 0]} activeBar={{ stroke: "rgba(255,255,255,0.18)", strokeWidth: 1.5 }}>
                 {keywords.map((_: any, i: number) => (
                   <Cell key={i} fill={["#ef4444","#22c55e","#22c55e","#f5c518","#a78bfa","#3A7BFF","#ef4444","#22c55e","#f5c518","#a78bfa"][i % 10]} />
                 ))}

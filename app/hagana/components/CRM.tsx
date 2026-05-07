@@ -155,8 +155,8 @@ export default function CRM({ since, until }: { since: string; until: string }) 
                 <BarChart data={canais} margin={{ left: -20 }}>
                   <XAxis dataKey="canal" tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} />
-                  <Bar dataKey="leads" radius={[4, 4, 0, 0]}>
+                  <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+                  <Bar dataKey="leads" radius={[4, 4, 0, 0]} activeBar={{ stroke: "rgba(255,255,255,0.18)", strokeWidth: 1.5 }}>
                     {canais.map((c, i) => <Cell key={i} fill={c.fill} />)}
                   </Bar>
                 </BarChart>

@@ -122,7 +122,7 @@ export default function VisaoGeral({ metaData, googleData, loading, since, until
               { l: "Leads CRM", v: loading ? "—" : String(meta.leads), s: "via Meta Ads", c: "#22c55e" },
               { l: "Entr. Página", v: loading ? "—" : meta.landingPage.toLocaleString("pt-BR"), s: "visualizações", c: "#f5c518" },
               { l: "Campanhas", v: String(metaData?.campanhas?.filter((c: any) => c.status === "ACTIVE").length || 4), s: "ativas", c: "#ffffff" },
-              { l: "Novidade", v: "Geo", s: "geofencing ativo", c: "#a78bfa" },
+              { l: "CPL Meta", v: loading ? "—" : meta.leads > 0 ? brl(meta.spend / meta.leads) : "—", s: "custo por lead Meta", c: "#3A7BFF" },
             ].map((k) => (
               <div key={k.l}>
                 <p style={{ fontSize: 9, letterSpacing: "0.1em", color: "rgba(255,255,255,0.3)" }} className="uppercase mb-1">{k.l}</p>

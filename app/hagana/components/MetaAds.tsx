@@ -99,8 +99,8 @@ export default function MetaAds({ data, loading }: { data: any; loading: boolean
               <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={false} />
               <XAxis dataKey="nome" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} />
-              <Bar dataKey="valor" radius={[4, 4, 0, 0]}>
+              <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+              <Bar dataKey="valor" radius={[4, 4, 0, 0]} activeBar={{ stroke: "rgba(255,255,255,0.18)", strokeWidth: 1.5 }}>
                 {barDataResult.map((_: any, i: number) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}
@@ -119,8 +119,8 @@ export default function MetaAds({ data, loading }: { data: any; loading: boolean
               <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={false} />
               <XAxis dataKey="nome" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} formatter={(v: any) => [`R$ ${Number(v).toFixed(2)}`, "Gasto"]} />
-              <Bar dataKey="valor" radius={[4, 4, 0, 0]}>
+              <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} cursor={{ fill: "rgba(255,255,255,0.04)" }} formatter={(v: any) => [`R$ ${Number(v).toFixed(2)}`, "Gasto"]} />
+              <Bar dataKey="valor" radius={[4, 4, 0, 0]} activeBar={{ stroke: "rgba(255,255,255,0.18)", strokeWidth: 1.5 }}>
                 {barDataSpend.map((_: any, i: number) => (
                   <Cell key={i} fill={["#ef4444", "#ef4444", "#22c55e", "#a78bfa"][i % 4]} />
                 ))}

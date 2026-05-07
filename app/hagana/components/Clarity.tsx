@@ -127,8 +127,8 @@ export default function Clarity({ since, until }: { since: string; until: string
                 <CartesianGrid stroke="rgba(255,255,255,0.04)" vertical={false} />
                 <XAxis dataKey="origem" tick={{ fill: "rgba(255,255,255,0.35)", fontSize: 9 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} />
-                <Bar dataKey="sessoes" radius={[4, 4, 0, 0]}>
+                <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
+                <Bar dataKey="sessoes" radius={[4, 4, 0, 0]} activeBar={{ stroke: "rgba(255,255,255,0.18)", strokeWidth: 1.5 }}>
                   {origens.map((o, i) => <Cell key={i} fill={o.cor} />)}
                 </Bar>
               </BarChart>

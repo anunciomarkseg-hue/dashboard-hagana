@@ -220,10 +220,10 @@ export default function Criativos({ metaData }: { metaData: any }) {
               <XAxis dataKey="nome" tick={{ fill: "rgba(255,255,255,0.4)", fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis yAxisId="left" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis yAxisId="right" orientation="right" tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v) => `R$${v}`} />
-              <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} />
+              <Tooltip contentStyle={{ background: "#0c1628", border: "1px solid rgba(58,123,255,0.2)", borderRadius: 8, fontSize: 12 }} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
               <Legend wrapperStyle={{ fontSize: 12, color: "rgba(255,255,255,0.5)" }} />
-              <Bar yAxisId="left" dataKey="resultados" name="Resultados" fill="#22c55e" radius={[4, 4, 0, 0]} />
-              <Bar yAxisId="right" dataKey="custo" name="Custo/Res. (R$)" fill="#f5c518" radius={[4, 4, 0, 0]} />
+              <Bar yAxisId="left" dataKey="resultados" name="Resultados" fill="#22c55e" radius={[4, 4, 0, 0]} activeBar={{ fill: "#22c55e", stroke: "rgba(255,255,255,0.18)", strokeWidth: 1.5 }} />
+              <Bar yAxisId="right" dataKey="custo" name="Custo/Res. (R$)" fill="#f5c518" radius={[4, 4, 0, 0]} activeBar={{ fill: "#f5c518", stroke: "rgba(255,255,255,0.18)", strokeWidth: 1.5 }} />
             </BarChart>
           </ResponsiveContainer>
         </div>

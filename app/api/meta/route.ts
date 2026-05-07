@@ -117,8 +117,7 @@ export async function GET(req: NextRequest) {
           top: false,
         };
       })
-      .filter((ad: any) => ad.metrics !== null)
-      .sort((a: any, b: any) => b.metrics.resultado - a.metrics.resultado);
+      .sort((a: any, b: any) => (b.metrics?.resultado ?? -1) - (a.metrics?.resultado ?? -1));
 
     if (processedAds.length > 0) processedAds[0].top = true;
 

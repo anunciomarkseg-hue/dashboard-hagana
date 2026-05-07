@@ -153,9 +153,9 @@ export default function Criativos({ metaData }: { metaData: any }) {
                     <p className="text-xs font-semibold text-white mb-2 truncate" title={ad.nome}>{ad.nome}</p>
                     <div className="grid grid-cols-3 gap-1.5 text-center mb-2">
                       {[
-                        { l: "Alcance", v: ad.metrics.reach > 0 ? ad.metrics.reach.toLocaleString("pt-BR") : "—" },
-                        { l: "Impressões", v: ad.metrics.impressoes > 0 ? ad.metrics.impressoes.toLocaleString("pt-BR") : "—" },
-                        { l: "Resultado", v: ad.metrics.resultado > 0 ? String(ad.metrics.resultado) : "—" },
+                        { l: "Alcance", v: (ad.metrics?.reach ?? 0) > 0 ? ad.metrics.reach.toLocaleString("pt-BR") : "—" },
+                        { l: "Impressões", v: (ad.metrics?.impressoes ?? 0) > 0 ? ad.metrics.impressoes.toLocaleString("pt-BR") : "—" },
+                        { l: "Resultado", v: (ad.metrics?.resultado ?? 0) > 0 ? String(ad.metrics.resultado) : "—" },
                       ].map((m) => (
                         <div key={m.l} className="rounded-lg p-1.5" style={{ background: "rgba(255,255,255,0.04)" }}>
                           <p style={{ fontSize: 9, color: "rgba(255,255,255,0.3)" }} className="uppercase">{m.l}</p>
@@ -172,12 +172,12 @@ export default function Criativos({ metaData }: { metaData: any }) {
                         },
                         {
                           l: "Cliques",
-                          v: ad.metrics.clicks > 0 ? String(ad.metrics.clicks) : "—",
+                          v: (ad.metrics?.clicks ?? 0) > 0 ? String(ad.metrics.clicks) : "—",
                           color: "rgba(255,255,255,0.7)",
                         },
                         {
                           l: "Gasto",
-                          v: ad.metrics.spend > 0 ? `R$${ad.metrics.spend.toFixed(2)}` : "—",
+                          v: (ad.metrics?.spend ?? 0) > 0 ? `R$${ad.metrics.spend.toFixed(2)}` : "—",
                           color: "rgba(255,255,255,0.7)",
                         },
                       ].map((m) => (

@@ -16,8 +16,8 @@ export async function GET(req: NextRequest) {
     .select("*")
     .order("criado_em", { ascending: false });
 
-  if (since) query = query.gte("criado_em", since);
-  if (until) query = query.lte("criado_em", until + "T23:59:59");
+  if (since) query = query.gte("criado_em", since + "T00:00:00.000Z");
+  if (until) query = query.lte("criado_em", until + "T23:59:59.999Z");
 
   const { data, error } = await query;
 

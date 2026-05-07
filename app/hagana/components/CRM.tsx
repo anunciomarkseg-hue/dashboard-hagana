@@ -19,14 +19,20 @@ function corEtapa(etapa: string) {
 export default function CRM({ since, until }: { since: string; until: string }) {
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
 
   useEffect(() => {
     if (!since || !until) return;
     setLoading(true);
+    setErro(null);
     fetch(`/api/rdstation/leads?since=${since}&until=${until}`)
       .then((r) => r.json())
-      .then((d) => { setData(d); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then((d) => {
+        if (d.error) setErro(d.error);
+        else setData(d);
+        setLoading(false);
+      })
+      .catch((e) => { setErro(String(e)); setLoading(false); });
   }, [since, until]);
 
   const total = data?.total ?? 0;
@@ -66,6 +72,13 @@ export default function CRM({ since, until }: { since: string; until: string }) 
         <span style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>RD Station · via webhook</span>
       </div>
       <p className="text-xs mb-5" style={{ color: "rgba(255,255,255,0.2)" }}>leads recebidos via webhook em tempo real</p>
+
+      {erro && (
+        <div className="glass rounded-2xl p-4 mb-5" style={{ border: "1px solid rgba(239,68,68,0.3)", background: "rgba(239,68,68,0.06)" }}>
+          <p className="text-xs font-semibold" style={{ color: "#ef4444" }}>Erro ao carregar leads:</p>
+          <p className="text-xs mt-1" style={{ color: "rgba(255,255,255,0.5)", wordBreak: "break-all" }}>{erro}</p>
+        </div>
+      )}
 
       {/* KPI cards */}
       <div className="grid grid-cols-4 gap-4 mb-5">

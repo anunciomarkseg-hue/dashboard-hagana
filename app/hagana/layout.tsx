@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Montserrat } from "next/font/google";
 import "./globals.css";
+import RotateOverlay from "./components/RotateOverlay";
 
 const montserrat = Montserrat({
   variable: "--font-montserrat",
@@ -20,7 +21,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={`${montserrat.variable} h-full`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <RotateOverlay />
+        {children}
+      </body>
     </html>
   );
 }

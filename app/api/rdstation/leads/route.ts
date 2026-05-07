@@ -13,13 +13,14 @@ export async function GET(req: NextRequest) {
 
   let query = supabase
     .from("rd_leads")
-    .select("*")
-    .order("criado_em", { ascending: false });
+    .select("*", { count: "exact" })
+    .order("criado_em", { ascending: false })
+    .limit(20000);
 
   if (since) query = query.gte("criado_em", since + "T00:00:00.000Z");
   if (until) query = query.lte("criado_em", until + "T23:59:59.999Z");
 
-  const { data, error } = await query;
+  const { data, error, count } = await query;
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     total: leads.length,
+    totalNaBase: count ?? leads.length,
     leads,
     porOrigem,
     porEtapa,

@@ -55,22 +55,46 @@ export async function GET() {
     }, { status: 200 });
   }
 
-  // 2. Testa developer token com chamada mínima à Google Ads API
-  const adsRes = await fetch(
-    `https://googleads.googleapis.com/v18/customers/${CUSTOMER_ID}/googleAds:search`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "developer-token": DEVELOPER_TOKEN,
-        "login-customer-id": MCC_ID,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ query: "SELECT customer.id FROM customer LIMIT 1" }),
-    }
-  );
+  // 2. Testa developer token — tenta versões da mais nova para a mais antiga
+  const API_VERSIONS = ["v22", "v21", "v20", "v19", "v18", "v17"];
+  let adsRes: Response | null = null;
+  let adsBody: any = null;
+  let versionUsed = "";
 
-  const adsBody = await adsRes.json();
+  for (const version of API_VERSIONS) {
+    const res = await fetch(
+      `https://googleads.googleapis.com/${version}/customers/${CUSTOMER_ID}/googleAds:search`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "developer-token": DEVELOPER_TOKEN,
+          "login-customer-id": MCC_ID,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query: "SELECT customer.id FROM customer LIMIT 1" }),
+      }
+    );
+    if (res.status === 404) continue;
+    const text = await res.text();
+    try {
+      adsBody = JSON.parse(text);
+    } catch {
+      adsBody = { error: { message: `Resposta não-JSON (${res.status}): ${text.slice(0, 200)}` } };
+    }
+    adsRes = res;
+    versionUsed = version;
+    break;
+  }
+
+  if (!adsRes || !adsBody) {
+    return NextResponse.json({
+      status: "ERRO",
+      diagnosis: "Nenhuma versão da Google Ads API respondeu (v17–v22) — pode ser bloqueio de rede ou API indisponível",
+      oauthStatus: "OK",
+      envStatus,
+    }, { status: 200 });
+  }
 
   // Extrai detalhes do erro se houver
   const adsError = adsBody?.error || null;
@@ -96,6 +120,7 @@ export async function GET() {
     diagnosis,
     oauthStatus: "OK",
     adsHttpStatus: adsRes.status,
+    apiVersionUsed: versionUsed,
     errorCode,
     errorMessage,
     envStatus,

@@ -56,21 +56,43 @@ export async function GET() {
   }
 
   // 2. Testa developer token com chamada mínima à Google Ads API
-  const adsRes = await fetch(
-    `https://googleads.googleapis.com/v18/customers/${CUSTOMER_ID}/googleAds:search`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "developer-token": DEVELOPER_TOKEN,
-        "login-customer-id": MCC_ID,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ query: "SELECT customer.id FROM customer LIMIT 1" }),
-    }
-  );
+  const API_VERSIONS = ["v19", "v20", "v21", "v22"];
+  let adsRes: Response | null = null;
+  let adsBody: any = null;
 
-  const adsBody = await adsRes.json();
+  for (const version of API_VERSIONS) {
+    const res = await fetch(
+      `https://googleads.googleapis.com/${version}/customers/${CUSTOMER_ID}/googleAds:search`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "developer-token": DEVELOPER_TOKEN,
+          "login-customer-id": MCC_ID,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query: "SELECT customer.id FROM customer LIMIT 1" }),
+      }
+    );
+    const text = await res.text();
+    if (text.trim().startsWith("<")) continue; // resposta HTML, tenta próxima versão
+    try {
+      adsBody = JSON.parse(text);
+      adsRes = res;
+      break;
+    } catch {
+      continue;
+    }
+  }
+
+  if (!adsRes || !adsBody) {
+    return NextResponse.json({
+      status: "ERRO",
+      diagnosis: "Nenhuma versão da Google Ads API respondeu com JSON válido",
+      oauthStatus: "OK",
+      envStatus,
+    }, { status: 200 });
+  }
 
   // Extrai detalhes do erro se houver
   const adsError = adsBody?.error || null;

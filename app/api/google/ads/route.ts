@@ -121,6 +121,7 @@ export async function GET(req: NextRequest) {
         metrics.impressions,
         metrics.ctr,
         metrics.cost_micros,
+        metrics.average_cpc,
         metrics.conversions
       FROM keyword_view
       WHERE segments.date BETWEEN '${since}' AND '${until}'
@@ -191,6 +192,7 @@ export async function GET(req: NextRequest) {
       impressions: Number(r.metrics.impressions || 0),
       ctr: Number(r.metrics.ctr || 0) * 100,
       custo: Number(r.metrics.costMicros || 0) / 1_000_000,
+      cpc: Number(r.metrics.averageCpc || 0) / 1_000_000,
       conversoes: Number(r.metrics.conversions || 0),
     }));
 
